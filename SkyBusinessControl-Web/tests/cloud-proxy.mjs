@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {proxy} from '../functions/_proxy.js';
+const env={BACKEND_ORIGIN:'https://backend.example:25935'};
+const req=(path,options={})=>new Request('https://test.pages.dev'+path,options);
+let calls=0;globalThis.fetch=async(url,opts)=>{calls++;assert.equal(url.origin,'https://backend.example:25935');assert.equal(opts.redirect,'manual');assert.equal(opts.cache,'no-store');if(url.pathname==='/api/resume')assert.equal(opts.headers.get('Cookie'),'__Host-sbc=abc');return new Response('{"ok":true}',{headers:{'Content-Type':'application/json','Set-Cookie':'__Host-sbc=abc; Path=/; Secure; HttpOnly; SameSite=Strict'}})};
+const post=(path,origin='https://test.pages.dev',body='{}')=>req(path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'other=x; __Host-sbc=abc'},body});
+assert.equal((await proxy({request:post('/api/nas-sync'),env})).status,404);
+assert.equal((await proxy({request:post('/api/resume','https://evil.example'),env})).status,403);
+assert.equal((await proxy({request:post('/api/resume',undefined,'x'.repeat(16385)),env})).status,413);
+assert.equal((await proxy({request:req('/api/resume'),env})).status,405);
+assert.equal(calls,0);
+const response=await proxy({request:post('/api/resume'),env});assert.equal(response.status,200);assert.match(response.headers.get('Set-Cookie'),/HttpOnly/);assert.match(response.headers.get('Cache-Control'),/no-store/);
+assert.equal((await proxy({request:req('/health'),env},true)).status,200);
+assert.equal((await proxy({request:req('/health'),env:{}},true)).status,503);
+globalThis.fetch=async()=>{throw Error('offline')};assert.equal((await proxy({request:post('/api/resume'),env})).status,502);
+console.log('8 proxy checks passed');
