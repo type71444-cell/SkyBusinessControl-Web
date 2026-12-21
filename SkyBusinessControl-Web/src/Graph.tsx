@@ -1,7 +1,11 @@
 import {useSelection} from './selection';
 import {numeric,fmt} from './numbers';
 import React,{useEffect,useRef,useState} from 'react';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import {LineChart,BarChart,PieChart} from 'echarts/charts';
+import {GridComponent,TooltipComponent,LegendScrollComponent,DataZoomInsideComponent} from 'echarts/components';
+import {CanvasRenderer} from 'echarts/renderers';
+echarts.use([LineChart,BarChart,PieChart,GridComponent,TooltipComponent,LegendScrollComponent,DataZoomInsideComponent,CanvasRenderer]);
 import type {EChartsOption} from 'echarts';
 type Series={name:string;values:unknown[]};
 export default function Graph({labels,series,kind,stateKey}:{labels:string[],series:Series[],kind:string;stateKey?:string}){

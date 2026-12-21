@@ -10,7 +10,7 @@ const labels:Record<string,string>={auto:'По сезону',real:'Реальн�
 const cities:Record<string,string>={krasnodar:'Краснодар',moscow:'Москва',spb:'Санкт-Петербург',helsinki:'Хельсинки',sochi:'Сочи',ekb:'Екатеринбург',novosibirsk:'Новосибирск',kazan:'Казань'};
 function read(key:string):Prefs{try{const old=JSON.parse(localStorage.getItem(key)||'{}');return {...defaults,...old,dim:Math.min(85,Math.max(0,Number(old.dim??defaults.dim)))}}catch{return {...defaults}}}
 function weatherMode(code:number){return code>=95?'storm':code>=71&&code<=77||code>=85&&code<=86?'snow':code>=51?'rain':code>=45?'fog':code>=2?'cloud':'sun'}
-export default function WebPremium({uid,api,onTheme}:{uid?:string,api:(p:string,b?:any)=>Promise<any>,onTheme:(v:boolean)=>void}){
+export default function WebPremium({uid,api,onTheme}:{uid?:string,api:(p:string,b?:any,signal?:AbortSignal)=>Promise<any>,onTheme:(v:boolean)=>void}){
  const key='sbc-web-premium-v3'+(uid?'-'+uid:'-guest');
  const ws=useWorkspace(uid,'ui.appearance',()=>({...defaults}),api,()=>read(key));const p={...defaults,...ws.value};const [open,O]=useState(false),[clock,C]=useState(()=>new Date());const canvas=useRef<HTMLCanvasElement>(null);
  const currentKey=useRef(key);
@@ -18,7 +18,7 @@ export default function WebPremium({uid,api,onTheme}:{uid?:string,api:(p:string,
  useEffect(()=>{const t=setInterval(()=>C(new Date()),60000);return()=>clearInterval(t)},[]);
  const season=seasons.includes(p.season)?p.season:seasons[Math.floor((clock.getMonth()+1)%12/3)];
  const localWeather=({winter:'snow',spring:'petals',summer:'sun',autumn:'leaves'} as Record<string,string>)[season];
- const q=useQuery({queryKey:['web-weather',uid,p.city],queryFn:()=>api('web-weather',{city:p.city}),enabled:!!uid&&p.weather==='real',staleTime:1800000,refetchInterval:1800000,refetchIntervalInBackground:false,retry:false});
+ const q=useQuery({queryKey:['web-weather',uid,p.city],queryFn:({signal})=>api('web-weather',{city:p.city},signal),enabled:!!uid&&p.weather==='real',staleTime:1800000,refetchInterval:1800000,refetchIntervalInBackground:false,retry:false});
  const actual=q.data?.status==='ok';const weather=p.weather==='real'?(actual?weatherMode(q.data.code):localWeather):p.weather==='auto'?localWeather:p.weather;
  const hour=clock.getHours();const night=p.day&&(p.weather==='real'&&actual?!q.data.day:hour<6||hour>=20);
  const dawn=p.day&&!night&&(hour<9||hour>=17);

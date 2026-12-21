@@ -18,9 +18,12 @@ export async function proxy({request,env}, health=false){
   const cookie=request.headers.get('Cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-sbc='));if(cookie)headers.set('Cookie',cookie);
  }
  try{
-  const upstream=await fetch(new URL(incoming.pathname,origin),{method:request.method,headers,body,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(95000)});
+  const started=performance.now(), timeout=AbortSignal.timeout(95000);
+  // A closed browser request can cancel the origin fetch when supported by the runtime.
+  const signal=typeof AbortSignal.any==='function'?AbortSignal.any([timeout,request.signal]):timeout;
+  const upstream=await fetch(new URL(incoming.pathname,origin),{method:request.method,headers,body,redirect:'manual',cache:'no-store',signal});
   if(upstream.status>=300&&upstream.status<400)return error(502,'Backend вернул перенаправление');
-  const out=new Headers(noCache);const type=upstream.headers.get('Content-Type');if(type)out.set('Content-Type',type);
+  const out=new Headers(noCache);out.set('Server-Timing','origin;dur='+Math.round(performance.now()-started));const type=upstream.headers.get('Content-Type');if(type)out.set('Content-Type',type);
   if(!health){const cookie=upstream.headers.get('Set-Cookie');if(cookie?.startsWith('__Host-sbc='))out.append('Set-Cookie',cookie);}
   return new Response(request.method==='HEAD'?null:upstream.body,{status:upstream.status,headers:out});
  }catch{return error(502,'Backend недоступен. Повторите запрос позднее.');}
