@@ -7,6 +7,7 @@ export function isRead(path:string,body:any={}):boolean{
  if(path==='resume')return Object.keys(body||{}).length===0;
  if(path==='ui-state')return Object.keys(body||{}).every(k=>k==='uid');
  if(path==='business-workspace')return ['calendar','marketing','products','players','funnel'].includes(body?.page)&&(action===undefined||action==='list'||(body.page==='funnel'&&['catalog','batch'].includes(action)));
+ if(path==='site-diagnostics')return action===undefined||action==='status';
  if(path==='records'||path==='business-rules')return action===undefined||action==='list';
  return reads.has(path);
 }
